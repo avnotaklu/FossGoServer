@@ -7,6 +7,23 @@ It uses [ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/fundamental
 
 [MongoDB](https://www.mongodb.com/docs/manual/introduction/) is the primary database.
 
+# Authentication contracts
+
+Profile updates require a registered player's bearer token. `POST /User/UpdateUserProfile`
+uses the token's `user_id` claim; a `userId` query parameter does not select the account
+being updated. User objects in profile and authentication responses contain only profile
+fields. Access and refresh tokens belong in the authentication response's `creds` object.
+
+SignalR connections to `/mainHub` require a validated player token. Browser transports can
+send it as `access_token` or the existing `token` query parameter. An `Authorization`
+header takes precedence when present. Query tokens are accepted only on the hub path.
+
+Run the security regression tests with the .NET 8 runtime installed:
+
+```sh
+dotnet test Tests/Tests.csproj --configuration Release --filter 'FullyQualifiedName~AuthenticationBoundaryTest|FullyQualifiedName~UserSerializationTest'
+```
+
 # Do this
 If you want to fix things or add features, open an issue first so we can discuss it.
 

@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using System.Text.Json.Serialization;
 
 namespace BadukServer;
 
@@ -62,10 +63,12 @@ public class User
 
     [BsonElement(UserFieldNames.PasswordHash)]
     [BsonIgnoreIfNull]
+    [JsonIgnore]
     public string? PasswordHash { get; set; }
 
     [BsonElement(UserFieldNames.RefreshToken)]
     [BsonIgnoreIfNull]
+    [JsonIgnore]
     public string? RefreshToken { get; set; }
 
     public User(string? email, bool googleSignIn, string userName, string? fullName, string? bio, string? avatar, string? nationality, DateTime creation, DateTime lastSeen, string? passwordHash = null, string? refreshToken = null)

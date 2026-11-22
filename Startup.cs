@@ -34,7 +34,10 @@ public class Startup
 
         services.AddAuthorization(options =>
             options.AddPolicy("PlayerOnly", policy =>
-                policy.RequireClaim("role", ["player"])
+                policy.RequireAuthenticatedUser()
+                    .RequireRole("player")
+                    .RequireClaim("user_id")
+                    .RequireClaim("user_type", "normal_user", "guest_user")
         ));
 
         services.AddCors(options =>
@@ -83,6 +86,7 @@ public class Startup
             x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             x.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
         }).AddJwtBearer(x =>
+        {
             x.TokenValidationParameters = new TokenValidationParameters
             {
                 IssuerSigningKey = new SymmetricSecurityKey
@@ -92,7 +96,30 @@ public class Startup
         = false,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true
-            });
+            };
+
+            x.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    // Browser SignalR transports use query tokens. Both supported names
+                    // go through the same validation as Authorization header tokens.
+                    if (context.Request.Path.StartsWithSegments("/mainHub") &&
+                        !context.Request.Headers.ContainsKey("Authorization"))
+                    {
+                        var token = context.Request.Query["access_token"].ToString();
+                        if (string.IsNullOrEmpty(token))
+                        {
+                            token = context.Request.Query["token"].ToString();
+                        }
+
+                        if (!string.IsNullOrEmpty(token)) context.Token = token;
+                    }
+
+                    return Task.CompletedTask;
+                }
+            };
+        });
 
         services.AddSignalR().AddJsonProtocol().AddHubOptions<MainHub>(options =>
         {

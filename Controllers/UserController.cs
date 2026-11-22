@@ -1,5 +1,6 @@
 using BadukServer;
 using BadukServer.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -35,9 +36,14 @@ public class UserController : ControllerBase
         return Ok(res);
     }
 
+    [Authorize(Policy = "PlayerOnly")]
     [HttpPost("UpdateUserProfile")]
-    public async Task<ActionResult<User>> UpdateUserProfile([FromQuery] string userId, [FromBody] UpdateProfileDto userProfile)
+    public async Task<ActionResult<UpdateProfileResult>> UpdateUserProfile([FromBody] UpdateProfileDto userProfile)
     {
+        var userId = User.FindFirst("user_id")?.Value;
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+        if (User.FindFirst("user_type")?.Value != "normal_user") return Forbid();
+
         _logger.LogInformation("Updating user profile for user {userId}", userId);
         var res = await _usersService.UpdateUserProfile(userId, userProfile);
         return Ok(new UpdateProfileResult(user: res));

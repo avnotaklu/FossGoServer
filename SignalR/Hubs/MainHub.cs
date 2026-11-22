@@ -1,12 +1,8 @@
-using System.Configuration;
 using System.Diagnostics;
-using System.IdentityModel.Tokens.Jwt;
 using BadukServer.Orleans.Grains;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Primitives;
-using Microsoft.IdentityModel.Tokens;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq;
 
@@ -15,6 +11,7 @@ namespace BadukServer.Hubs;
 /// <summary>
 /// The hub which Web clients connect to receive game updates.
 /// </summary>
+[Authorize(Policy = "PlayerOnly")]
 public sealed class MainHub : Hub
 {
     private readonly ILogger<MainHub> _logger;
@@ -147,41 +144,19 @@ public sealed class MainHub : Hub
         }
     }
 
-    private (String UserId, PlayerType PlayerType) GetPlayerIdAndType(HubCallerContext context)
+    private static (string UserId, PlayerType PlayerType) GetPlayerIdAndType(HubCallerContext context)
     {
-
-        if ((!context.User?.Identity?.IsAuthenticated) ?? false)
+        if (context.User?.Identity?.IsAuthenticated != true)
         {
-            var http = context.GetHttpContext();
-            StringValues token = StringValues.Empty;
-            if (http != null)
-            {
-                http.Request.Query.TryGetValue("token", out token);
-
-                if (!token.IsNullOrEmpty())
-                {
-                    var rToken = token.First();
-                    try
-                    {
-                        var sec = new JwtSecurityTokenHandler();
-                        var res = sec.ReadJwtToken(rToken);
-                        var _playerId = res.Claims.First(a => a.Type == "user_id")?.Value ?? throw new Exception("User not found");
-                        var _userType = res.Claims.First(a => a.Type == "user_type")?.Value ?? throw new Exception("User not found");
-
-                        return (_playerId, PlayerTypeExt.FromString(_userType));
-                    }
-                    catch
-                    {
-                        throw new Exception("User not found");
-                    }
-                }
-            }
-
-            throw new Exception("User not found");
+            throw new HubException("Authentication required");
         }
 
-        var playerId = context.User?.FindFirst("user_id")?.Value ?? throw new Exception("User not found");
-        var userType = context.User?.FindFirst("user_type")?.Value ?? throw new Exception("User not found");
+        var playerId = context.User.FindFirst("user_id")?.Value;
+        var userType = context.User.FindFirst("user_type")?.Value;
+        if (string.IsNullOrWhiteSpace(playerId) || userType is not ("normal_user" or "guest_user"))
+        {
+            throw new HubException("Invalid player identity");
+        }
 
         return (playerId, PlayerTypeExt.FromString(userType));
     }

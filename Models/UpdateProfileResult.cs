@@ -1,11 +1,12 @@
 using BadukServer;
+using BadukServer.Dto;
 
 public class UpdateProfileResult
 {
-    public User User { get; set; }
+    public UserProfileDto User { get; set; }
 
     public UpdateProfileResult(User user)
     {
-        User = user;
+        User = UserProfileDto.FromUser(user);
     }
 }

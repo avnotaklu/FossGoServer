@@ -5,7 +5,6 @@ using BadukServer.Orleans.Grains;
 using Microsoft.IdentityModel.Tokens;
 using MongoDB.Bson;
 using Orleans;
-using Tests;
 
 public class MatchMakingGrain : Grain, IMatchMakingGrain
 {
