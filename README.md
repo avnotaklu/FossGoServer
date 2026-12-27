@@ -1,4 +1,4 @@
-# [Play here](https://foss-go.com/)
+# [Play here](https://baduk-8a3a6.web.app/)
 
 Just create an account or login as guest and play.
 
